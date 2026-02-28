@@ -35,9 +35,9 @@ VIDEO_FILE = '/tmp/rom_test.mp4'
 
 # Speed profiles: (maxSpeed mm/s, accel mm/s^2)
 # SafeDobot auto-scales these down when joint velocity would be too high.
-SLOW = (150, 100)
-MED  = (350, 250)
-FAST = (600, 400)
+SLOW = (216, 144)
+MED  = (504, 360)
+FAST = (864, 576)
 
 # Waypoints pushing near calibrated limits. 213° base, full arm range.
 # Crossings route through center corridor (260,0,250).
@@ -94,14 +94,6 @@ def capture_frame(index, label):
 
 def start_recording():
     """Start background video+audio recording."""
-    # Warm up camera (auto-exposure)
-    subprocess.run(
-        ['ffmpeg', '-f', 'v4l2', '-video_size', '1280x720',
-         '-i', CAMERA, '-frames:v', '15', '-update', '1',
-         '-y', '/tmp/rom_warmup.jpg'],
-        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-        timeout=10,
-    )
     proc = subprocess.Popen(
         ['ffmpeg', '-f', 'v4l2', '-video_size', '1280x720', '-framerate', '30',
          '-i', CAMERA,
@@ -111,7 +103,7 @@ def start_recording():
          '-y', VIDEO_FILE],
         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
     )
-    time.sleep(1)  # let recording stabilize
+    time.sleep(0.5)  # let recording stabilize
     return proc
 
 
@@ -126,7 +118,7 @@ def stop_recording(proc):
 
 
 def main():
-    print("=== DOBOT RANGE OF MOTION TEST ===")
+    print("=== DUM-E RANGE OF MOTION TEST ===")
     print(f"{len(SEQUENCE)} waypoints | slow -> med -> fast -> med -> slow")
     print("Extremes: X=340, Y=-310..+310, Z=95..320, behind X=-70")
     print()
@@ -144,8 +136,6 @@ def main():
     rec = start_recording()
     print(f"Recording to {VIDEO_FILE}")
 
-    # Capture starting position
-    capture_frame(0, "home_start")
     print()
 
     current_phase = None

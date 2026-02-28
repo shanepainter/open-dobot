@@ -40,7 +40,7 @@ J3_ABS_MAX = 7432
 STEPS_PER_REV = 32000.0
 
 # Max joint stepping rate (steps/second).
-MAX_JOINT_RATE = 800
+MAX_JOINT_RATE = 950
 
 # Firmware command cycle time (seconds). Derived from _freqCoeff = _stepCoeff * 25.
 CYCLE_TIME = 0.04
