@@ -50,19 +50,21 @@ for sx in [-1, 1]:
         ))
 # = [(-44.5, -52), (-44.5, 52), (44.5, -52), (44.5, 52)]
 
-# ── Arduino Mega 2560 + RAMPS 1.6 ─────────────────────────────────
-mega_w = 101.6
-mega_d = 53.3
-mega_holes = [(2.54, 2.54), (2.54, 50.8), (97.0, 2.54), (97.0, 35.56)]
+# ── Arduino Mega 2560 + RAMPS 1.6 (rotated 90° CW) ──────────────
+mega_w = 53.3            # narrow side now spans X (fits 74mm conduit gap)
+mega_d = 101.6           # long side runs front-to-back
+# Holes rotated CW: (x,y) → (53.3-y, x)
+mega_holes = [(50.76, 2.54), (2.50, 2.54), (50.76, 97.0), (17.74, 97.0)]
 mega_standoff_h = 8.0
 mega_standoff_od = 6.0
 mega_screw_d = 2.8
 ramps_stack_h = 35.0
 
-# ── Raspberry Pi 4 ────────────────────────────────────────────────
-pi_w = 85.0
-pi_d = 56.0
-pi_holes = [(3.5, 3.5), (3.5, 52.5), (61.5, 3.5), (61.5, 52.5)]
+# ── Raspberry Pi 4 (rotated 90° CW) ─────────────────────────────
+pi_w = 56.0              # narrow side now spans X (fits 74mm conduit gap)
+pi_d = 85.0              # long side runs front-to-back
+# Holes rotated CW: (x,y) → (56-y, x)
+pi_holes = [(52.5, 3.5), (3.5, 3.5), (52.5, 61.5), (3.5, 61.5)]
 pi_standoff_h = 6.0
 pi_standoff_od = 6.0
 pi_screw_d = 2.5
@@ -77,26 +79,26 @@ vent_slot_h = 20.0
 vent_count = 5
 
 # ── Derived ────────────────────────────────────────────────────────
+extra_depth = 37.0       # expand depth to fit rotated PCBs front-to-back
 outer_w = dobot_base_w + 2 * wall
-outer_d = dobot_base_d + 2 * wall
+outer_d = dobot_base_d + extra_depth + 2 * wall
 outer_r = dobot_base_corner_r + wall
 inner_w = dobot_base_w
-inner_d = dobot_base_d
+inner_d = dobot_base_d + extra_depth
 
 # ── Component Placement ───────────────────────────────────────────
-# Front-to-back layout. Mega shifted back to clear front conduits.
-# Front conduits at y=-52; Mega front edge must be behind y=-52+7.5=-44.5
-mega_x = -mega_w / 2                          # centered on width
-mega_y = -42.0                                 # clears front conduits (2.5mm gap)
-# Mega extends from y=-42 to y=11.3
+# Both boards rotated 90° CW so their narrow dimension fits between
+# bolt conduits in X (conduit inner edges at x=±37mm).
+# Laid out front-to-back in Y, both centered on X.
+# After CW rotation: Mega USB-B faces right side near front,
+# Pi USB/Ethernet faces back wall, Pi GPIO faces left wall.
+mega_x = -mega_w / 2                          # centered: x=-26.65 to 26.65
+mega_y = -inner_d / 2 + 3                     # 3mm from front wall
+# Mega extends from y≈-98 to y≈3.6
 
-# Pi centered on width to stay between back conduits (x=±44.5).
-# Pi at 85mm is wider than the 74mm clear space between conduit edges,
-# BUT conduits are only 15mm OD tubes — verify Pi component clearance
-# at the back corners. SD card end faces left.
-pi_x = -pi_w / 2                              # centered: x=-42.5 to 42.5
+pi_x = -pi_w / 2                              # centered: x=-28 to 28
 pi_y = mega_y + mega_d + 8                     # 8mm gap behind Mega
-# Pi extends from y=19.3 to y=75.3
+# Pi extends from y≈11.6 to y≈96.6
 
 
 # ── Helpers ────────────────────────────────────────────────────────
@@ -180,7 +182,7 @@ def build_tray():
 
     # ── Cable pass-throughs ──
 
-    # Stepper cable slot — back wall, near top
+    # Stepper cable slot — back wall, center, near top
     slot_w = cable_slot_w + 10
     stepper_slot = Part.makeBox(slot_w, wall * 3, cable_slot_h + 1,
                                 App.Vector(-slot_w / 2,
@@ -188,11 +190,12 @@ def build_tray():
                                            floor_t + pedestal_h - cable_slot_h))
     tray = tray.cut(stepper_slot)
 
-    # Pi USB + Ethernet — right wall, large cutout
-    usb_eth = Part.makeBox(wall * 3, 52, 18,
-                           App.Vector(outer_w / 2 - wall * 1.5,
-                                      pi_y + pi_d / 2 - 26,
-                                      floor_t + pi_standoff_h + 4 - 9))
+    # Pi USB + Ethernet — back wall (faces back after CW rotation)
+    # Ports span roughly x=-27 to x=+23 in enclosure coords
+    usb_eth = Part.makeBox(54, wall * 3, 18,
+                           App.Vector(pi_x,
+                                      outer_d / 2 - wall * 1.5,
+                                      floor_t + pi_standoff_h))
     tray = tray.cut(usb_eth)
 
     # Power cable entry — back left
@@ -202,9 +205,9 @@ def build_tray():
                                   floor_t + 5 - 6))
     tray = tray.cut(pwr)
 
-    # Mega USB — front wall
+    # Mega USB — front wall (cable pass-through for programming access)
     mega_usb = Part.makeBox(usb_slot_w, wall * 3, usb_slot_h,
-                            App.Vector(mega_x + 11 - usb_slot_w / 2,
+                            App.Vector(mega_x + mega_w / 2 - usb_slot_w / 2,
                                        -outer_d / 2 - wall * 0.5,
                                        floor_t + mega_standoff_h - usb_slot_h / 2))
     tray = tray.cut(mega_usb)
@@ -416,6 +419,26 @@ App.Console.PrintMessage(f"Tray:    {outer_w:.1f} x {outer_d:.1f} x {floor_t + p
 App.Console.PrintMessage(f"Lid:     {outer_w:.1f} x {outer_d:.1f} x {lid_t + lip_h:.1f}mm\n")
 App.Console.PrintMessage(f"Conduit: {conduit_od:.0f}mm OD x {conduit_bore:.0f}mm bore x {conduit_h:.0f}mm tall (print 4x)\n")
 App.Console.PrintMessage(f"Bolts:   4x M10 x ~{lid_t + conduit_h + floor_t + 10:.0f}mm\n")
+App.Console.PrintMessage(f"\nBoards rotated 90° CW — both fit between conduits (max {pi_w:.0f}mm vs {2*(dobot_base_w/2 - dobot_screw_inset) - conduit_od:.0f}mm gap).\n")
+App.Console.PrintMessage(f"Enclosure depth expanded +{extra_depth:.0f}mm ({dobot_base_d:.0f}→{inner_d:.0f}mm inner) for front-to-back layout.\n")
+App.Console.PrintMessage("Pi USB/Ethernet faces back wall. Mega USB pass-through on front wall.\n")
 App.Console.PrintMessage("\nToggle 'Assembly_Preview' in tree for assembled view with ghost PCBs.\n")
-App.Console.PrintMessage("NOTE: Back conduits overlap Pi footprint by ~5mm at corners.\n")
-App.Console.PrintMessage("      Verify Pi component clearance before printing.\n\n")
+
+# ── STL Export ────────────────────────────────────────────────────
+import os
+
+stl_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "stl")
+os.makedirs(stl_dir, exist_ok=True)
+
+stl_parts = {
+    "tray.stl": build_tray(),
+    "lid.stl": build_lid_print_orientation(),
+    "conduit.stl": build_conduit(),
+}
+
+for name, shape in stl_parts.items():
+    path = os.path.join(stl_dir, name)
+    shape.exportStl(path)
+    App.Console.PrintMessage(f"Exported: {path}\n")
+
+App.Console.PrintMessage(f"\nSTL files written to {stl_dir}/\n\n")
